@@ -12,13 +12,6 @@ dependencies = [
     "sqlalchemy>=2.1.8",
 ]
 
-[project.scripts]
-steam-shop = "steam_shop.steam_shop:main"
-
-[build-system]
-requires = ["uv_build>=0.13.7,<0.14.0"]
-build-backend = "uv_build"
-
 [dependency-groups]
 dev = [
     "coverage>=7.17.2",

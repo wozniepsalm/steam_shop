@@ -1,0 +1,148 @@
+"""Steam Shop with chat for buying games"""
+
+from datetime import datetime
+from pathlib import Path
+
+from sqlalchemy import ForeignKey, String, UniqueConstraint, create_engine, select
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship
+# ORM (Object relational mapping) pozwala opisać tabele z bazy jako klase a wiersz jako obiekt tej klasy
+
+#============Configi===============================================================================
+
+
+PROJECT_ROOT = Path(__file__).resolve().parent
+DATABASE_PATH = PROJECT_ROOT / "local" / "steam_shop.db"
+DATABASE_URL = f"sqlite:///{DATABASE_PATH}"
+
+
+#=============Modele============================================================================
+
+
+class Base(DeclarativeBase): #dzieki tej klasie mam wspólny rejestr wszystkich modeli i wszystkie dziedzicza po tej klasie
+    """Parent class for all models in database"""
+
+
+
+class User(Base):
+    """Store account with wallet balance in grosze."""
+
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(50), unique=True)
+    balance: Mapped[int] = mapped_column(default=0)
+    is_admin: Mapped[bool] = mapped_column(default=False)
+
+    # tutaj lista bo jeden uzytkownik ma wiele zakupów, cascade all i delete orphan usuwają zakupy wraz z usunięciem uzytkownika
+    purchases: Mapped[list["Purchase"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan")
+
+
+
+class Game(Base):
+    """Game available in the store."""
+
+    __tablename__ = "games"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(100), unique=True)
+    genre: Mapped[str] = mapped_column(String(50))
+    price: Mapped[int] = mapped_column()
+
+    purchases: Mapped[list["Purchase"]] = relationship(
+        back_populates="game", cascade="all, delete-orphan")
+
+
+
+class Purchase(Base):
+    """A single game bought by a single user."""
+
+    __tablename__ = "purchases"
+    
+    __table_args__ = (UniqueConstraint("user_id", "game_id"),) # unique constraint wymusza unikalność kombinacji kolumn user_id i game_id (ta sama para tylko raz ale kombinacje wiele razy)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    game_id: Mapped[int] = mapped_column(ForeignKey("games.id"))
+    price_paid: Mapped[int] = mapped_column()
+    purchased_at: Mapped[datetime] = mapped_column(default=datetime.now)
+    
+    user: Mapped["User"] = relationship(back_populates="purchases") # relationship to nie kolejna kolumna a skrót by łączyć informacje z tabel by się same uzupełniały
+    game: Mapped["Game"] = relationship(back_populates="purchases") # back_populates łączy obie strony tabel ze sobą
+
+
+#=======Baza Danych=======================================================================================
+
+
+engine = create_engine(DATABASE_URL) # Engine to obiekt, który wie, gdzie jest baza i jak z nią rozmawiać.
+
+
+def init_db() -> None: # przygotowuje baze, baze tworzy przy starcie programu
+    """Create database tables if they don't exist."""
+    DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True) # DATABASE_PATH.parent to folder, w którym leży plik bazy, czyli local/. .mkdir tworzy ten folder, bo SQLite nie stworzy pliku w folderze, który nie istnieje. parents=True tworzy też brakujące foldery nadrzędne. exist_ok=True robi że nie ma błędu, jeśli folder już istnieje
+    Base.metadata.create_all(engine) # Base.metadata to rejestr opisów wszystkich tabel, create_all tworzy w bazie tabele, których jeszcze nie ma. Istniejących nie rusza i nie kasuje danych.
+
+
+#========Logika========================================================================================
+
+
+class ShopError(Exception): 
+    """Error with a message for the user."""
+
+
+
+def get_or_create_user(session: Session, username: str) -> User: # Funkcja dostaje sesję z zewnątrz zamiast tworzyć ją sama. Dzięki temu jedna sesja może obsłużyć wiele operacji
+    """Give the user or create it"""
+    username = username.strip() # usuwa spacje z początku i końca nazwy uzytkownika
+    if not username: # pusty jest traktowany jako false 
+        raise ShopError("Username cannot be empty.")
+# sprawdzam czy jest taki uzytkownik jak jest podany, session scalar wybiera z bazy uzytkownika jaki jest podawany i go zwraca albo wyrzuca None jesli nie istnieje
+    user = session.scalar(select(User).where(User.username == username))
+    if user is None: #  i jeśli nie istnieje taki uzytkownik to go tworzy
+        user = User(username=username) # tworzy obiekt User w pamieci, ale nie zapisuje go w bazie
+        session.add(user) # dodaje obiekt do sesji
+        session.commit() # zapisanie w pliku bazy i ma id
+    return user
+
+
+
+def list_games(session: Session) -> list[Game]:
+    """Return a list of all games in the shop."""
+    return list(session.scalars(select(Game))) # scalars wykonuje zapytanie i zwraca wiele wynikow jako obiekty game
+
+
+
+def buy_game(session: Session, user: User, title: str) -> Purchase: # dostaje sesje zalogowanego uzytkownika i wybiera mi te rzeczy wpisane
+    """Buying the game with the given title for the given user."""
+    for shop_game in list_games(session):
+        if shop_game.title.lower() == title.strip().lower():
+            game = shop_game
+            break
+    else:
+        raise ShopError(f"Game '{title}' does not exist.")
+
+    already_bought = session.scalar(
+        select(Purchase).where(Purchase.user_id == user.id, Purchase.game_id == game.id)
+    )
+    if already_bought is not None:
+        raise ShopError(f"You already bought '{game.title}'.")
+
+    if user.balance < game.price:
+        raise ShopError(f"Not enough money in your account to buy '{game.title}'.")
+
+    user.balance -= game.price # odejmuje cene od salda 
+    purchase = Purchase(user=user, game=game, price_paid=game.price) # tworzy zakup w pamieci, dzieki relationship podaje obiekty i sqlalchemy uzupelni reszte sam
+    session.add(purchase) # dodaje zakup do sesji
+    session.commit() # jeden comit by zabranie pieniedzy i kupno zrobilo sie naraz 
+    return purchase
+
+#========Main===================
+
+
+def main() -> None:
+    """Main function to run steam shop"""
+    init_db() # najpierw tworzy baze a poźniej wita sie z uzytkownikiem
+    print("Welcome to the Steam Shop chat.")
+
+if __name__ == "__main__":
+    main()
