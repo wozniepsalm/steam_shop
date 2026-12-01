@@ -136,6 +136,16 @@ def buy_game(session: Session, user: User, title: str) -> Purchase: # dostaje se
     session.commit() # jeden comit by zabranie pieniedzy i kupno zrobilo sie naraz 
     return purchase
 
+
+
+def top_up(session: Session, user: User, amount: int) -> None:
+    """Adding the money to the user's wallet in grosze """
+    if amount <= 0:
+        raise ShopError("You have to add more than 0 to your wallet")
+    user.balance += amount
+    session.commit()
+
+
 #========Main===================
 
 
