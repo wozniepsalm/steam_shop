@@ -149,6 +149,28 @@ def top_up(session: Session, user: User, amount: int) -> None:
     session.commit()
 
 
+
+def add_game(session: Session, title: str, genre: str, price: int) -> None:
+    """Adding new game to the steam"""
+    title = title.strip()
+    if not title:
+        raise ShopError("Game title cannot be empty.")
+    if price < 0:
+        raise ShopError("Game price cannot be negative.")
+    for game in list_games(session):
+        if game.title.lower() == title.lower():
+            raise ShopError(f"Game '{title}' is already on the steam")
+    session.add(Game(title=title, genre=genre.strip(), price=price))
+    session.commit()
+
+
+
+def remove_game(session: Session, title: str) -> None:
+    """Removing game from the steam"""
+    game = find_game(session, title)
+    session.delete(game)
+    session.commit()
+
 #========Main===================
 
 
