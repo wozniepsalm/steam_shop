@@ -13,6 +13,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, rela
 PROJECT_ROOT = Path(__file__).resolve().parent
 DATABASE_PATH = PROJECT_ROOT / "local" / "steam_shop.db"
 DATABASE_URL = f"sqlite:///{DATABASE_PATH}"
+ADMIN_USERNAME = "admin"
 
 
 #=============Modele============================================================================
@@ -83,12 +84,11 @@ def init_db() -> None: # przygotowuje baze, baze tworzy przy starcie programu
     Base.metadata.create_all(engine) # Base.metadata to rejestr opisów wszystkich tabel, create_all tworzy w bazie tabele, których jeszcze nie ma. Istniejących nie rusza i nie kasuje danych.
 
 
-#========Logika========================================================================================
+#======== Logika i działanie całego czatu ========================================================================================
 
 
 class ShopError(Exception): 
     """Error with a message for the user."""
-
 
 
 def get_or_create_user(session: Session, username: str) -> User: # Funkcja dostaje sesję z zewnątrz zamiast tworzyć ją sama. Dzięki temu jedna sesja może obsłużyć wiele operacji
@@ -99,7 +99,7 @@ def get_or_create_user(session: Session, username: str) -> User: # Funkcja dosta
 # sprawdzam czy jest taki uzytkownik jak jest podany, session scalar wybiera z bazy uzytkownika jaki jest podawany i go zwraca albo wyrzuca None jesli nie istnieje
     user = session.scalar(select(User).where(User.username == username))
     if user is None: #  i jeśli nie istnieje taki uzytkownik to go tworzy
-        user = User(username=username) # tworzy obiekt User w pamieci, ale nie zapisuje go w bazie
+        user = User(username=username, is_admin=username == ADMIN_USERNAME) # tworzy obiekt User w pamieci, ale nie zapisuje go w bazie
         session.add(user) # dodaje obiekt do sesji
         session.commit() # zapisanie w pliku bazy i ma id
     return user
@@ -112,14 +112,17 @@ def list_games(session: Session) -> list[Game]:
 
 
 
+def find_game(session: Session, title: str) -> Game:
+    """Return the game with the given title"""
+    for game in list_games(session):
+        if game.title.lower() == title.strip().lower():
+            return game
+    raise ShopError(f"Game '{title}' does not exist.")
+
+
 def buy_game(session: Session, user: User, title: str) -> Purchase: # dostaje sesje zalogowanego uzytkownika i wybiera mi te rzeczy wpisane
     """Buying the game with the given title for the given user."""
-    for shop_game in list_games(session):
-        if shop_game.title.lower() == title.strip().lower():
-            game = shop_game
-            break
-    else:
-        raise ShopError(f"Game '{title}' does not exist.")
+    game = find_game(session, title)
 
     already_bought = session.scalar(
         select(Purchase).where(Purchase.user_id == user.id, Purchase.game_id == game.id)
