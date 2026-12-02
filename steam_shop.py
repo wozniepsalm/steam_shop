@@ -91,6 +91,9 @@ class ShopError(Exception):
     """Error with a message for the user."""
 
 
+# ==== tworzenie uzytkownika, logowanie, znajdowanie gry, kupowanie gry, doładowanie konta
+
+
 def get_or_create_user(session: Session, username: str) -> User: # Funkcja dostaje sesję z zewnątrz zamiast tworzyć ją sama. Dzięki temu jedna sesja może obsłużyć wiele operacji
     """Give the user or create it"""
     username = username.strip() # usuwa spacje z początku i końca nazwy uzytkownika
@@ -150,6 +153,8 @@ def top_up(session: Session, user: User, amount: int) -> None:
 
 
 
+# ==== dodawanie gry, usuwanie gry, usuwanie uzytkownika
+
 def add_game(session: Session, title: str, genre: str, price: int) -> None:
     """Adding new game to the steam"""
     title = title.strip()
@@ -169,6 +174,18 @@ def remove_game(session: Session, title: str) -> None:
     """Removing game from the steam"""
     game = find_game(session, title)
     session.delete(game)
+    session.commit()
+
+
+
+def remove_user(session: Session, username: str) -> None:
+    """Removing user."""
+    user = session.scalar(select(User).where(User.username == username.strip()))
+    if user is None:
+        raise ShopError(f"User '{username}' does not exist.")
+    if user.is_admin:
+        raise ShopError("Cannot delete admin.")
+    session.delete(user)
     session.commit()
 
 #========Main===================
