@@ -44,5 +44,20 @@ to podpowiadamy ze ta kolumna (username w tabeli users) przechowuje tekst a pó�
 * metody wysyłają zapytania do bazy i zwracaja gotowe obiekty 
 * wybierają mi poprostu rzeczy których szukam
 
+---
+
+## CFG i parser Larsk
+* __CFG__ to gramatyka bezkontekstowa czyli zestaw reguł które opisuja jak wygladaja polecenia 
+* __Lark__ to biblioteka która na podstawie tych reguł sprawdza tekst uzytkownika i rozbiera go na części i tworzy drzewo
+* __Parsowanie__ czyli to samo co lark to jest nazwa procesu wykonywanego przez ta biblioteke - sprawdzenie, czy tekst pasuje do reguł gramatyki, i rozłożenie go na części, z którymi program może pracować
+* nazwy pisane WIELKIMI LITERAMI to terminale czyli pojedynczy kawalek tekstu
+* lalr to prosty algorytm parsowania 
+
+
+%ignore WS - igonoruje spacje miedzy slowami \
+TITLE: /\S.*/ - (\S) nie zaczyna się od znaku spacji, (.*) oznacza ze cokolwiek do końca linii dzięki czemu mozna mieć znaki polskie
+
+
+
 
 

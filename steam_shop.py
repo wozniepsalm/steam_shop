@@ -3,6 +3,7 @@
 from datetime import datetime
 from pathlib import Path
 
+from lark import Lark, LarkError
 from sqlalchemy import ForeignKey, String, UniqueConstraint, create_engine, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship
 # ORM (Object relational mapping) pozwala opisać tabele z bazy jako klase a wiersz jako obiekt tej klasy
@@ -14,6 +15,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent # file to ścieka do pliku.py, pa
 DATABASE_PATH = PROJECT_ROOT / "local" / "steam_shop.db"
 DATABASE_URL = f"sqlite:///{DATABASE_PATH}" # to adres do bazy danych, sqlite:/// to  rodzaj bazy SQLite, potem jest ścieżka do pliku bazy danych
 ADMIN_USERNAME = "admin"
+GRAMMAR_PATH = PROJECT_ROOT / "grammar.lark"
 
 
 #=============Modele============================================================================
@@ -195,6 +197,7 @@ def main() -> None:
     """Main function to run steam shop"""
     init_db() # najpierw tworzy baze a poźniej wita sie z uzytkownikiem
     print("Welcome to the Steam Shop chat.")
+    parser = Lark(GRAMMAR_PATH.read_text(encoding="utf-8"), parser="lalr")
     with Session(engine) as session: # tworzy sesje z baza danych, sesja to obiekt który wie jak rozmawiać z baza danych.
         username = input("Enter username: ")
         try:
@@ -202,12 +205,25 @@ def main() -> None:
         except ShopError as error:
             print(error)
             return 
-        print(f"Hi, {user.username}! Type 'start' to see commands or 'exit' to leave.")
+        print(f"Hi, {user.username}! Type 'show commands' to see commands or 'exit' to leave.")
         while True:
             command = input("> ").strip()
-            if command == "exit":
+            try:
+                tree = parser.parse(command) # sprawdza polecenie z gramatyka i zwraca drzewo parsowania
+            except LarkError:
+                print("Don't know this command. Try again 'show commands' or 'exit'.")
+                continue
+            if tree.data == "exit": 
                 print("Bye!")
                 break
-            print("Don't know this command. Try again typing 'start' or 'exit'.")
+            if tree.data == "show_commands": # które polecenie rozpoznano
+                print("Commands:")
+                print("games - list all games in the shop")
+                print("buy <title> - to buy a game with this title")
+                print("library - to see your purchased games")
+                print("top up <amount> - to add money to your wallet")
+                print("exit - to leave the shop")
+                continue
+            print(f"Recognized: {tree.data} {tree.children}") # a tree.children to jakie części polecenia zostały rozpoznane
 if __name__ == "__main__":
     main()

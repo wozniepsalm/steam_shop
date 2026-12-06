@@ -1,0 +1,13 @@
+start: "games" -> games 
+     | "library" -> library
+     | "buy" TITLE -> buy
+     | "top" "up" AMOUNT -> top_up
+     | "show" "commands" -> show_commands
+     | "exit" -> exit 
+
+TITLE: /\S.*/
+AMOUNT: INT
+
+%import common.INT
+%import common.WS
+%ignore WS 
