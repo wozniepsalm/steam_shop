@@ -19,4 +19,30 @@ uv run steam_shop.py
 7. Stan zapisany w bazie:	SQLite: użytkownicy, gry, zakupy i saldo zostają po zamknięciu programu
 8. Weryfikacja poprawności: 	Nie można kupić tej samej gry dwa razy, kupić za mało pieniędzy ani kupić gry, której nie ma
 
+## Session / Mapped / sqlite project root / scalar
+### Session
+* Sesja to rozmowa programu z bazą danych, sesja trzyma zmiany w pamięci i zapisuje je do pliku gdy robie commit
+* session.scalar jakby wybiera z bazy dane ?
+* funkcje dostają session po to by w main() powstała jedna sesja na całe uruchomienie programu 
+* with Session(engine) as session: tworzy sesje i ją sama zayka po wyjściu z bloku wit. Engine mówi sesji gdzie lezy baza.
+
+### Mapped
+* Mówi sqlalchemy ze ten atrybut klasy to kolumna w tabeli i jakiego jest typu
+* Robi trzy rzeczy:
+1. Tworzenie tabel: z Mapped[int], Mapped[str] itd. create_all wie, jakie kolumny i typy założyć w SQLite. Bez Mapped atrybut byłby zwykłą zmienną klasy i nie trafiłby do bazy.
+2. Typ w Pythonie: user.balance to od razu int, a game.title to str. Działa wtedy user.balance -= game.price bez ręcznego przerabiania danych z bazy.
+3. Sprawdzanie przez mypy: mypy zna typ każdego pola, więc wyłapie np. dodawanie tekstu do salda.
+* Jest podpowiedzią o tym co się znajduje w kolumnie którą wybieramy
+* Jezeli mamy username: Mapped[str] = mapped_column(String(50), unique=True)
+to podpowiadamy ze ta kolumna (username w tabeli users) przechowuje tekst a później mapped column mówi nam o ustawieniach dokładniejszych tej kolumny
+
+### SQLite i PROJECT_ROOT
+* sqlite to zwykły plik na dysku, dlatego dane przetrwają miedzy uruchomieniami programu bo leza w pliku a nie w pamęci.
+* project_root to folder w ktorym lezy steam_shop.py tzn. korzeń projektu
+
+### scalar / scalars
+* metody wysyłają zapytania do bazy i zwracaja gotowe obiekty 
+* wybierają mi poprostu rzeczy których szukam
+
+
 

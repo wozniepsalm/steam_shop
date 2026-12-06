@@ -10,9 +10,9 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, rela
 #============Configi===============================================================================
 
 
-PROJECT_ROOT = Path(__file__).resolve().parent
+PROJECT_ROOT = Path(__file__).resolve().parent # file to ścieka do pliku.py, path zamienia ja na obiekt sciezki, resolve zamienia na pełną ścieżkę, parent to nadrzedny folder w którym leży plik
 DATABASE_PATH = PROJECT_ROOT / "local" / "steam_shop.db"
-DATABASE_URL = f"sqlite:///{DATABASE_PATH}"
+DATABASE_URL = f"sqlite:///{DATABASE_PATH}" # to adres do bazy danych, sqlite:/// to  rodzaj bazy SQLite, potem jest ścieżka do pliku bazy danych
 ADMIN_USERNAME = "admin"
 
 
@@ -50,7 +50,7 @@ class Game(Base):
     genre: Mapped[str] = mapped_column(String(50))
     price: Mapped[int] = mapped_column()
 
-    purchases: Mapped[list["Purchase"]] = relationship(
+    purchases: Mapped[list["Purchase"]] = relationship(  # nie kolumna tylko skrót do powiazanych wierszy z innych tabeli
         back_populates="game", cascade="all, delete-orphan")
 
 
@@ -195,6 +195,19 @@ def main() -> None:
     """Main function to run steam shop"""
     init_db() # najpierw tworzy baze a poźniej wita sie z uzytkownikiem
     print("Welcome to the Steam Shop chat.")
-
+    with Session(engine) as session: # tworzy sesje z baza danych, sesja to obiekt który wie jak rozmawiać z baza danych.
+        username = input("Enter username: ")
+        try:
+            user = get_or_create_user(session, username)
+        except ShopError as error:
+            print(error)
+            return 
+        print(f"Hi, {user.username}! Type 'start' to see commands or 'exit' to leave.")
+        while True:
+            command = input("> ").strip()
+            if command == "exit":
+                print("Bye!")
+                break
+            print("Don't know this command. Try again typing 'start' or 'exit'.")
 if __name__ == "__main__":
     main()
