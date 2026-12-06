@@ -50,12 +50,22 @@ to podpowiadamy ze ta kolumna (username w tabeli users) przechowuje tekst a pó�
 * __CFG__ to gramatyka bezkontekstowa czyli zestaw reguł które opisuja jak wygladaja polecenia 
 * __Lark__ to biblioteka która na podstawie tych reguł sprawdza tekst uzytkownika i rozbiera go na części i tworzy drzewo
 * __Parsowanie__ czyli to samo co lark to jest nazwa procesu wykonywanego przez ta biblioteke - sprawdzenie, czy tekst pasuje do reguł gramatyki, i rozłożenie go na części, z którymi program może pracować
-* nazwy pisane WIELKIMI LITERAMI to terminale czyli pojedynczy kawalek tekstu
-* lalr to prosty algorytm parsowania 
-
-
-%ignore WS - igonoruje spacje miedzy slowami \
-TITLE: /\S.*/ - (\S) nie zaczyna się od znaku spacji, (.*) oznacza ze cokolwiek do końca linii dzięki czemu mozna mieć znaki polskie
+* __Terminale__ to nazwy pisane WIELKIMI LITERAMI czyli pojedynczy kawalek tekstu
+* __lalr__ to prosty algorytm parsowania 
+---
+* TITLE: /\S.*/ \
+(\S) nie zaczyna się od znaku spacji, \
+(.*) oznacza ze cokolwiek do końca linii dzięki czemu mozna mieć znaki polskie
+* FIELD: /[^,\s][^,]*/ \
+[^,\s] nie jest przecinkiem ani spacja \
+[^,]* później dowolne znaki oprócz przecinka  
+* PRICE: /\d+(\.\d{1,2})?/ \
+określam zapis ceny czyli: \
+(\d) to jedna cyfra 0-9 d jak digit \
+(+) to co stoi przed plus jest raz lub więcej razy czyli conajmniej jedna cyfra 1, 55, 134 \
+(\.) . to dowlny znak więc z "\" to mówymi o zwykłej kropce \
+(\d{1,2}) mówi od 1 do maks 2 razy czyli grosze to moze być 5 albo 99 \
+(?) to co stoi przed znakiem jest opcjonalne czyli moze być raz albo wcale
 
 ### Pytania przykładowe 
 * Dlaczego cena jest w groszach? \

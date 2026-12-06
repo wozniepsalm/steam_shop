@@ -3,7 +3,7 @@
 from datetime import datetime
 from pathlib import Path
 
-from lark import Lark, LarkError
+from lark import Lark, LarkError, Tree
 from sqlalchemy import ForeignKey, String, UniqueConstraint, create_engine, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship
 # ORM (Object relational mapping) pozwala opisać tabele z bazy jako klase a wiersz jako obiekt tej klasy
@@ -16,6 +16,18 @@ DATABASE_PATH = PROJECT_ROOT / "local" / "steam_shop.db"
 DATABASE_URL = f"sqlite:///{DATABASE_PATH}" # to adres do bazy danych, sqlite:/// to  rodzaj bazy SQLite, potem jest ścieżka do pliku bazy danych
 ADMIN_USERNAME = "admin"
 GRAMMAR_PATH = PROJECT_ROOT / "grammar.lark"
+
+COMMANDS_TEXT = """Commands:
+games - list all games in the shop
+buy <title> - buy a game with this title
+library - see your balance and purchased games
+top up <amount> - add money to your wallet (whole PLN)
+exit - leave the shop
+Admin only commands:
+add game <title>, <genre>, <price> - add a new game
+remove game <title> - remove a game
+add user <username> - add a new user
+remove user <username> - remove a user"""
 
 
 #=============Modele============================================================================
@@ -190,6 +202,30 @@ def remove_user(session: Session, username: str) -> None:
     session.delete(user)
     session.commit()
 
+
+
+def handle_admin_command(session: Session, user: User, tree: Tree) -> None:
+    """Running an admin command from the parsed tree."""
+    if not user.is_admin: 
+        raise ShopError ("Only admin can run this command.")
+    if tree.data == "add_game":
+        title = str(tree.children[0])
+        genre = str(tree.children[1])
+        price = round(float(str(tree.children[2]))*100)
+        add_game(session, title, genre, price)
+        print(f"Game '{title.strip()}' added.")
+    elif tree.data == "remove_game":
+        remove_game(session, str(tree.children[0]))
+        print("Game removed.")
+    elif tree.data == "add_user":
+        new_user = get_or_create_user(session, str(tree.children[0]))
+        print(f"User '{new_user.username}' added.")
+    elif tree.data == "remove_user":
+        remove_user(session, str(tree.children[0]))
+        print("User removed.")
+
+
+
 #========Main===================================================================
 
 
@@ -217,12 +253,7 @@ def main() -> None:
                 print("Bye!")
                 break
             if tree.data == "show_commands": # które polecenie rozpoznano
-                print("Commands:")
-                print("games - list all games in the shop")
-                print("buy <title> - to buy a game with this title")
-                print("library - to see your balance andpurchased games")
-                print("top up <amount> - to add money to your wallet")
-                print("exit - to leave the shop")
+                print(COMMANDS_TEXT)
                 continue
             if tree.data == "games":
                 for game in list_games(session):
@@ -240,6 +271,8 @@ def main() -> None:
                 elif tree.data == "top_up":
                     top_up(session, user, int(str(tree.children[0]))*100) 
                     print(f"Balance: {user.balance / 100:.2f} PLN")
+                else:
+                    handle_admin_command(session, user, tree)
             except ShopError as error:
                 print(error) # print error obsługuje wszystkie przypadki z modeli i wypisuje odpowiedni raise w zaleności od sytuacji
 if __name__ == "__main__":

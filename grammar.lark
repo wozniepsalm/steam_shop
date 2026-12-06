@@ -4,10 +4,16 @@ start: "games" -> games
      | "top" "up" AMOUNT -> top_up
      | "show" "commands" -> show_commands
      | "exit" -> exit 
+     | "add" "game" FIELD "," FIELD "," PRICE -> add_game
+     | "remove" "game" TITLE -> remove_game
+     | "add" "user" TITLE -> add_user
+     | "remove" "user" TITLE -> remove_user 
 
-TITLE: /\S.*/
+TITLE: /\S.*/               
 AMOUNT: INT
+FIELD: /[^,\s][^,]*/           
+PRICE: /\d+(\.\d{1,2})?/           
 
 %import common.INT
-%import common.WS
-%ignore WS 
+%import common.WS      
+%ignore WS            
