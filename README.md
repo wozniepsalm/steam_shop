@@ -57,6 +57,12 @@ to podpowiadamy ze ta kolumna (username w tabeli users) przechowuje tekst a pó�
 %ignore WS - igonoruje spacje miedzy slowami \
 TITLE: /\S.*/ - (\S) nie zaczyna się od znaku spacji, (.*) oznacza ze cokolwiek do końca linii dzięki czemu mozna mieć znaki polskie
 
+### Pytania przykładowe 
+* Dlaczego cena jest w groszach? \
+Pieniądze są w bazie jako int w groszach bo float jest nie dokładny i źle by obsługiwał ceny jak 59.99 a mega często gry tak kosztują, kasa na złote jest przeliczana pry wyświetlaniu
+* 
+
+
 
 
 

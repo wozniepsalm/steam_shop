@@ -190,7 +190,7 @@ def remove_user(session: Session, username: str) -> None:
     session.delete(user)
     session.commit()
 
-#========Main===================
+#========Main===================================================================
 
 
 def main() -> None:
@@ -220,10 +220,27 @@ def main() -> None:
                 print("Commands:")
                 print("games - list all games in the shop")
                 print("buy <title> - to buy a game with this title")
-                print("library - to see your purchased games")
+                print("library - to see your balance andpurchased games")
                 print("top up <amount> - to add money to your wallet")
                 print("exit - to leave the shop")
                 continue
-            print(f"Recognized: {tree.data} {tree.children}") # a tree.children to jakie części polecenia zostały rozpoznane
+            if tree.data == "games":
+                for game in list_games(session):
+                    print(f"{game.title} ({game.genre}) : {game.price / 100:.2f} PLN")
+                continue
+            if tree.data == "library":
+                print(f"Your balance: {user.balance / 100:.2f} PLN")
+                for purchase in user.purchases:
+                    print(purchase.game.title)
+                continue
+            try: # wspólny try zeby nie było za duzo rozgałęzień
+                if tree.data == "buy": 
+                    purchase = buy_game(session, user, str(tree.children[0]))
+                    print(f"You bought '{purchase.game.title}'.")
+                elif tree.data == "top_up":
+                    top_up(session, user, int(str(tree.children[0]))*100) 
+                    print(f"Balance: {user.balance / 100:.2f} PLN")
+            except ShopError as error:
+                print(error) # print error obsługuje wszystkie przypadki z modeli i wypisuje odpowiedni raise w zaleności od sytuacji
 if __name__ == "__main__":
     main()
